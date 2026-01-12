@@ -1,8 +1,9 @@
-import type { Actions } from "@sveltejs/kit";
+import { error, redirect, type Actions } from "@sveltejs/kit";
 import { getClient as getTodoClient } from "$lib/server/grpc-clients/todo.client"
-import { Metadata } from "nice-grpc";
+import { ClientError, Metadata, Status } from "nice-grpc";
 import { type NewTaskRequest } from "$lib/grpc/todo";
 import type { PageServerLoad } from "../$types";
+import { fail } from "node:assert";
 
 export const load: PageServerLoad = async ({ locals }) => {
     try {
@@ -21,6 +22,24 @@ export const load: PageServerLoad = async ({ locals }) => {
     }
     catch (e) {
 
+        if (e instanceof ClientError) {
+            if (e.code == Status.UNAUTHENTICATED) {
+                redirect(302, '/auth');
+            }
+
+            error(500, {
+                code: e.code,
+                message: e.message,
+                type: 'error'
+            })
+        }
+        else {
+            error(500, {
+                message: 'unkown error',
+                code: 10,
+                type: 'error'
+            })
+        }
     }
 }
 
@@ -42,10 +61,19 @@ export const actions = {
                 metadata: metadata
             });
 
-            console.log(taskID);
         }
         catch (e) {
-            console.error(e);
+            if (e instanceof ClientError) {
+                if (e.code == Status.UNAUTHENTICATED) {
+                    redirect(302, '/auth');
+                }
+                error(500, {
+                    code: e.code,
+                    message: e.message,
+                    type: 'error'
+                })
+            }
+            
         }
     },
     addTask: async ({ request, locals }) => {
@@ -72,7 +100,17 @@ export const actions = {
             console.log(response);
         }
         catch (e) {
-            console.log(e);
+            if (e instanceof ClientError) {
+                if (e.code == Status.UNAUTHENTICATED) {
+                    redirect(302, '/auth');
+                }
+                error(500, {
+                    code: e.code,
+                    message: e.message,
+                    type: 'error'
+                })
+            }
+            fail(`Cannot add task: `);
         }
     },
 
@@ -93,7 +131,17 @@ export const actions = {
             }, { metadata: metadata });
         }
         catch (e) {
-            console.log(e);
+            if (e instanceof ClientError) {
+                if (e.code == Status.UNAUTHENTICATED) {
+                    redirect(302, '/auth');
+                }
+                error(500, {
+                    code: e.code,
+                    message: e.message,
+                    type: 'error'
+                })
+            }
+            fail(`Cannot change task completed state: `);
         }
     }
 } satisfies Actions;

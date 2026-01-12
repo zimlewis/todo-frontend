@@ -3,7 +3,6 @@ import type { Handle, ServerInit } from "@sveltejs/kit";
 import { auth } from "$lib/server/utils/auth";
 import { svelteKitHandler } from "better-auth/svelte-kit";
 import { building } from '$app/environment'
-
 export const init: ServerInit = async () => {
     try {
         await startMongo();
@@ -24,8 +23,8 @@ export const handle: Handle = async ({ event, resolve }) => {
         event.locals.authToken = token ?? null;
     }
     catch (e) {
-        console.error(e);
     }
+
 
 
     return svelteKitHandler({ event, resolve, auth, building });

@@ -7,6 +7,8 @@
     import Checkbox from "$lib/components/ui/checkbox/checkbox.svelte";
     import Spinner from "$lib/components/ui/spinner/spinner.svelte";
     import { X } from "@lucide/svelte";
+    import { toast } from "svelte-sonner";
+    import type { SubmitFunction } from "@sveltejs/kit";
 
     const { data } = $props();
     let taskIDRef: HTMLInputElement | null;
@@ -16,7 +18,6 @@
 
     function submitUpdateTaskCompleted(taskID: string, completed: boolean) {
         try {
-            console.log(taskID, completed);
             if (!taskIDRef || !completedRef || !submitButtonRef || loading) {
                 return;
             }
@@ -28,6 +29,60 @@
             console.log(e);
         }
     }
+
+    const setCompleteSubmitAction: SubmitFunction = () => {
+        loading = true;
+        return async ({ update, result }) => {
+            loading = false;
+            switch (result.type) {
+                case "success":
+                    toast.success('Successfully update task')
+                    return await update();
+                case "error":
+                    toast.error(result.error)
+                    return await update();
+                case "redirect":
+                    return await update();
+            }
+            
+            return await update();
+        };
+    }
+
+    const deleteTaskSubmitAction: SubmitFunction = () => {
+        loading = true;
+        return async ({ update, result }) => {
+            loading = false;
+            switch (result.type) {
+                case "success":
+                    toast.success('Successfully deleted task')
+                    return await update();
+                case "error":
+                    toast.error(result.error)
+                    return await update();
+                case "redirect":
+                    return await update();
+            }
+        };
+    }
+
+    const addTaskSubmitAction: SubmitFunction = () => {
+        return async ({ result, update }) => {
+            switch (result.type) {
+                case "success":
+                    toast.success('Add task to database successfully')
+                    return await update();
+                case "error":
+                    toast.error(result.error)
+                    return await update();
+                case "failure":
+                    toast.error('Cannot add task')
+                    return await update();
+                case "redirect":
+                    return await update();
+            }
+        }
+    }
 </script>
 
 <div class="w-full flex items-center h-dvh justify-center">
@@ -36,7 +91,7 @@
             action="?/addTask"
             method="POST"
             class="flex gap-3 w-full"
-            use:enhance
+            use:enhance={addTaskSubmitAction}
         >
             <Input
                 type="text"
@@ -50,13 +105,7 @@
                 method="POST"
                 action="?/setComplete"
                 class="hidden"
-                use:enhance={(_) => {
-                    loading = true;
-                    return async ({ update }) => {
-                        loading = false;
-                        return await update();
-                    };
-                }}
+                use:enhance={setCompleteSubmitAction}
             >
                 <input name="taskID" bind:this={taskIDRef} />
                 <input name="completed" bind:this={completedRef} />
@@ -69,7 +118,11 @@
             {#each data.tasks as task}
                 <Item.Root variant="muted">
                     <Item.Content>
-                        <Item.Title>{task.title}</Item.Title>
+                        <Item.Title>
+                            <span class="{ task.completed ? 'line-through text-muted-foreground':'' }">
+                                {task.title}
+                            </span>
+                        </Item.Title>
                         <Item.Description>
                             Created in {formatDate(task.createdTime)}
                             {#if task.completed}
@@ -89,13 +142,7 @@
                                 }}
                             />
                             <form
-                                use:enhance={(_) => {
-                                    loading = true;
-                                    return async ({ update }) => {
-                                        loading = false;
-                                        return await update();
-                                    };
-                                }}
+                                use:enhance={deleteTaskSubmitAction}
                                 method="POST"
                                 class="contents"
                                 action="?/deleteTask"

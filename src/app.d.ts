@@ -2,7 +2,11 @@
 // for information about these interfaces
 declare global {
 	namespace App {
-		// interface Error {}
+		interface Error {
+            message: string,
+            code: number,
+            type: 'warning' | 'error'
+        }
 		interface Locals {
             authToken: string
         }
