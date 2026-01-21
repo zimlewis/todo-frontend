@@ -5,13 +5,27 @@ import { type NewTaskRequest } from "$lib/grpc/todo";
 import type { PageServerLoad } from "../$types";
 import { fail } from "node:assert";
 
-export const load: PageServerLoad = async ({ locals }) => {
+export const load: PageServerLoad = async ({ locals, url }) => {
     try {
+        const page = Number(url.searchParams.get('page') ?? '1');
+        const size = Number(url.searchParams.get('size') ?? '10');
+        const search = url.searchParams.get('search');
+        const completed: boolean | undefined = 
+            url.searchParams.get('completed') === null ? undefined : 
+            url.searchParams.get('completed') === 'true';
+
         const client = getTodoClient();
         const metatdata = new Metadata();
+        if (!locals.authToken) {
+            throw new ClientError('', Status.UNAUTHENTICATED, '');
+        }
         metatdata.set('authorization', `Bearer ${locals.authToken}`);
 
         const response = await client.queryTask({
+            completed: completed,
+            page: page,
+            size: size,
+            title: search ?? undefined
         }, {
             metadata: metatdata
         });

@@ -8,7 +8,7 @@ declare global {
             type: 'warning' | 'error'
         }
 		interface Locals {
-            authToken: string
+            authToken: string?
         }
 		// interface PageData {}
 		// interface PageState {}

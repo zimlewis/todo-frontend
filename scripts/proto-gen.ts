@@ -37,7 +37,7 @@ for (const file of protoFiles) {
         [
             `--plugin=protoc-gen-ts_proto=${TS_PROTO_PLUGIN}`,
             `--ts_proto_out=${OUT_DIR}`,
-            "--ts_proto_opt=outputServices=nice-grpc,outputServices=generic-definitions,useExactTypes=false",
+            '--ts_proto_opt=outputServices=nice-grpc,outputServices=generic-definitions,useExactTypes=false',
             `--proto_path=${PROTO_DIR}`,
             protoPath,
         ],

@@ -13,7 +13,11 @@
         <h1
             class="mt-4 text-5xl font-semibold tracking-tight text-balance text-primary sm:text-7xl"
         >
-            { Object.values(Status)[page.error?.code || 0] }
+            {#if page.error?.code}
+                { Object.values(Status)[page.error.code] }
+            {:else}
+                UNKNOWN
+            {/if}
         </h1>
         <p
             class="mt-6 text-lg font-medium text-pretty text-muted-foreground sm:text-xl/8"

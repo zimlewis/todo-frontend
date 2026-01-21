@@ -9,12 +9,17 @@
     import { X } from "@lucide/svelte";
     import { toast } from "svelte-sonner";
     import type { SubmitFunction } from "@sveltejs/kit";
+    import { tick } from "svelte";
 
     const { data } = $props();
     let taskIDRef: HTMLInputElement | null;
     let completedRef: HTMLInputElement | null;
     let submitButtonRef: HTMLButtonElement | null = null;
     let loading: boolean = $state(false);
+
+    let searchButtonRef: HTMLButtonElement | null = null;
+
+    let queryCompleted: boolean | undefined = $state(undefined);
 
     function submitUpdateTaskCompleted(taskID: string, completed: boolean) {
         try {
@@ -28,6 +33,12 @@
         } catch (e) {
             console.log(e);
         }
+    }
+
+    function searchSubmit() {
+        console.log(searchButtonRef);
+        if (!searchButtonRef) return;
+        searchButtonRef.click();
     }
 
     const setCompleteSubmitAction: SubmitFunction = () => {
@@ -49,6 +60,8 @@
         };
     }
 
+    
+
     const deleteTaskSubmitAction: SubmitFunction = () => {
         loading = true;
         return async ({ update, result }) => {
@@ -63,29 +76,27 @@
                 case "redirect":
                     return await update();
             }
-        };
-    }
-
-    const addTaskSubmitAction: SubmitFunction = () => {
-        return async ({ result, update }) => {
-            switch (result.type) {
-                case "success":
-                    toast.success('Add task to database successfully')
-                    return await update();
-                case "error":
-                    toast.error(result.error)
-                    return await update();
-                case "failure":
-                    toast.error('Cannot add task')
-                    return await update();
-                case "redirect":
-                    return await update();
-            }
         }
     }
+
+    const addTaskSubmitAction: SubmitFunction = () => {return async ({ result, update }) => {
+        switch (result.type) {
+            case "success":
+                toast.success('Add task to database successfully')
+                return await update();
+            case "error":
+                toast.error(result.error)
+                return await update();
+            case "failure":
+                toast.error('Cannot add task')
+                return await update();
+            case "redirect":
+                return await update();
+        }
+    }}
 </script>
 
-<div class="w-full flex items-center h-dvh justify-center">
+<div class="size-full flex items-center justify-center">
     <div class="w-[80%] max-w-2xl mx-auto max-h-[80%] flex flex-col gap-3">
         <form
             action="?/addTask"
@@ -98,7 +109,7 @@
                 placeholder="What need to be done?"
                 name="title"
             />
-            <Button type="submit">Submit</Button>
+            <Button type="submit">Add</Button>
         </form>
         <div class="w-full flex flex-col-reverse gap-3 py-3 max-h-full overflow-y-auto">
             <form
@@ -165,6 +176,50 @@
                     </Item.Actions>
                 </Item.Root>
             {/each}
+        </div>
+        <div class="w-full h-20 rounded-md flex flex-col gap-2">
+            <form class="flex gap-3 w-full">
+                <Input
+                    type="text"
+                    name="search"
+                />
+                
+                {#if queryCompleted !== undefined}
+                    <input name="completed" value={queryCompleted} type="hidden" />
+                {/if}
+                <button type="submit" class="hidden" bind:this={searchButtonRef} aria-label="search"></button>
+                <Button type="submit">Search</Button>
+            </form>
+            <div class="w-full flex items-center justify-center gap-5">
+                <button onclick={async () => { 
+                    queryCompleted = undefined;
+                    await tick();
+                    searchSubmit();
+                }} class="cursor-pointer rounded-md p-2 {
+                    queryCompleted === undefined?'border-white border':''
+                }">
+                    All
+                </button>
+
+                <button onclick={async () => {
+                    queryCompleted = false;
+                    await tick();
+                    searchSubmit();
+                }} class="cursor-pointer rounded-md p-2 {
+                    queryCompleted === false?'border-white border':''
+                }">
+                    Active
+                </button>
+                <button onclick={async () => {
+                    queryCompleted = true;
+                    await tick();
+                    searchSubmit();
+                }} class="cursor-pointer rounded-md p-2 {
+                    queryCompleted === true?'border-white border':''
+                }">
+                    Completed
+                </button>
+            </div>
         </div>
     </div>
 </div>

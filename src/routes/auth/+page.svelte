@@ -7,7 +7,7 @@
     import { Separator } from "$lib/components/ui/separator/index.js";
     import authClient from "$lib/client/utils/auth-client";
     import { toast } from "svelte-sonner";
-    import { redirect } from "@sveltejs/kit";
+    import { invalidateAll } from "$app/navigation";
 
     let loginModalOpen = $state(false);
     let registerModalOpen = $state(false);
@@ -19,26 +19,31 @@
     let emailLogin = $state("");
     let passwordLogin = $state("");
 
+    let loading = $state(false);
+
     async function login() {
+        loading = true;
         const email = emailLogin;
         const password = passwordLogin;
 
-        const { error } = await authClient.signIn.email(
-            {
-                email: email,
-                password: password,
-            },
-        );
+        const { error } = await authClient.signIn.email({
+            email: email,
+            password: password,
+        });
         if (error) {
             toast.error(error.message || "Cannot login");
             return;
         }
 
+
         toast.success("Succesfully logged in");
         loginModalOpen = false;
+        loading = false;
+        await invalidateAll();
     }
 
     async function register() {
+        loading = true;
         const username = usernameRegister;
         const password = passwordRegister;
         const email = emailRegister;
@@ -55,6 +60,9 @@
 
         toast.success("Succesfully signed up");
         registerModalOpen = false;
+
+        loading = false
+        await invalidateAll();
     }
 </script>
 
@@ -66,12 +74,13 @@
         <div class="grid gap-4">
             <div class="grid gap-3">
                 <Label for="login-email">Email</Label>
-                <Input bind:value={emailLogin} id="login-email" name="email" />
+                <Input disabled={loading} bind:value={emailLogin} id="login-email" name="email" />
             </div>
             <div class="grid gap-3">
                 <Label for="login-password">Password</Label>
                 <Input
                     bind:value={passwordLogin}
+                    disabled={loading}
                     id="login-password"
                     name="password"
                     type="password"
@@ -82,7 +91,7 @@
             <Dialog.Close class={buttonVariants({ variant: "outline" })}>
                 Cancel
             </Dialog.Close>
-            <Button onclick={login}>Login</Button>
+            <Button disabled={loading} onclick={login}>Login</Button>
         </Dialog.Footer>
     </Dialog.Content>
 </Dialog.Root>
@@ -93,14 +102,14 @@
             <Card.Title>Login to your account</Card.Title>
         </Card.Header>
         <Card.Footer class="flex-col gap-2">
-                <Button class="w-full" variant="secondary" onclick={() => {
-                    loginModalOpen = true;
-                }}>Login</Button>
-                <Button class="w-full" onclick={() => {
-                    registerModalOpen = true;
-                }}>Register</Button>
-                <Separator />
-                <Button variant="outline" class="w-full">Login with Google</Button>
+            <Button class="w-full" variant="secondary" onclick={() => {
+                loginModalOpen = true;
+            }}>Login</Button>
+            <Button class="w-full" onclick={() => {
+                registerModalOpen = true;
+            }}>Register</Button>
+            <Separator />
+            <Button variant="outline" class="w-full">Login with Google</Button>
         </Card.Footer>
     </Card.Root>
 </div>
@@ -118,6 +127,7 @@
             <div class="grid gap-3">
                 <Label for="register-email">Email</Label>
                 <Input
+                    disabled={loading}
                     id="register-email"
                     name="email"
                     type="email"
@@ -127,6 +137,7 @@
             <div class="grid gap-3">
                 <Label for="username">Username</Label>
                 <Input
+                    disabled={loading}
                     id="register-username"
                     name="username"
                     bind:value={usernameRegister}
@@ -135,6 +146,7 @@
             <div class="grid gap-3">
                 <Label for="register-password">Password</Label>
                 <Input
+                    disabled={loading}
                     id="register-password"
                     name="password"
                     type="password"
@@ -146,7 +158,7 @@
             <Dialog.Close class={buttonVariants({ variant: "outline" })}>
                 Cancel
             </Dialog.Close>
-            <Button type="button" onclick={register}>Register</Button>
+            <Button disabled={loading} type="button" onclick={register}>Register</Button>
         </Dialog.Footer>
     </Dialog.Content>
 </Dialog.Root>

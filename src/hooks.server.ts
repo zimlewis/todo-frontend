@@ -1,8 +1,11 @@
 import { startMongo } from "$lib/server/database/connect"
-import type { Handle, ServerInit } from "@sveltejs/kit";
+import { redirect, type Handle, type ServerInit } from "@sveltejs/kit";
 import { auth } from "$lib/server/utils/auth";
 import { svelteKitHandler } from "better-auth/svelte-kit";
 import { building } from '$app/environment'
+import { getAuthToken } from "$lib/server/utils/protected-routes";
+import { handleGuestOnlyRoutes } from "$lib/server/utils/guest-only-route";
+
 export const init: ServerInit = async () => {
     try {
         await startMongo();
@@ -14,17 +17,24 @@ export const init: ServerInit = async () => {
 };
 
 export const handle: Handle = async ({ event, resolve }) => {
+    const headers = event.request.headers;
+    const route = event.route.id ?? '';
+
     try {
-        const headers = event.request.headers;
-        const { token } = await auth.api.getToken({
-            headers: headers,
-        });
+        const token = await getAuthToken(route, headers);
 
-        event.locals.authToken = token ?? null;
+        event.locals.authToken = token;
     }
-    catch (e) {
+    catch {
+        redirect(302, '/auth');
     }
 
+    try {
+        await handleGuestOnlyRoutes(route, headers);
+    }
+    catch {
+        redirect(302, '/task');
+    }
 
 
     return svelteKitHandler({ event, resolve, auth, building });
